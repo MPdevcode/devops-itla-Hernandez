@@ -1,13 +1,14 @@
-// Aplicación web mínima: lista de tareas en memoria + endpoints de salud y métricas.
 const express = require('express');
 const path = require('path');
+const { openTaskStore } = require('./database');
 
-function createApp() {
+function createApp({ dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'tareas.sqlite') } = {}) {
   const app = express();
+  const tareas = openTaskStore(dbPath);
+  app.locals.closeDatabase = tareas.close;
   app.use(express.json());
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
-  const tareas = [];
   const metricas = { solicitudes: 0, errores: 0, inicio: Date.now() };
 
   // Registro (log) simple de cada solicitud: base para el monitoreo.
@@ -26,38 +27,28 @@ function createApp() {
   app.get('/metrics', (req, res) => res.json({
     solicitudes: metricas.solicitudes,
     errores: metricas.errores,
-    tareas: tareas.length,
+    tareas: tareas.count(),
     segundosActivo: Math.round((Date.now() - metricas.inicio) / 1000)
   }));
 
-  app.get('/api/tareas', (req, res) => res.json(tareas));
+  app.get('/api/tareas', (req, res) => res.json(tareas.list()));
 
   app.post('/api/tareas', (req, res) => {
-    const titulo = (req.body && typeof req.body.titulo === 'string') ? req.body.titulo.trim() : '';
+    const titulo = typeof req.body?.titulo === 'string' ? req.body.titulo.trim() : '';
     if (!titulo) return res.status(400).json({ error: 'El título es obligatorio' });
-    const tarea = { id: tareas.length + 1, titulo, completada: false };
-    tareas.push(tarea);
-    res.status(201).json(tarea);
+    res.status(201).json(tareas.insert(titulo));
   });
 
   app.patch('/api/tareas/:id', (req, res) => {
-    const tarea = tareas.find(t => t.id === Number(req.params.id));
+    const tarea = tareas.toggle(Number(req.params.id));
     if (!tarea) return res.status(404).json({ error: 'Tarea no encontrada' });
-    tarea.completada = !tarea.completada;
     res.json(tarea);
   });
 
-  // Endpoint para eliminar una tarea por su ID
   app.delete('/api/tareas/:id', (req, res) => {
-    const id = parseInt(req.params.id);
-    const index = tareas.findIndex(t => t.id === id);
-
-    if (index === -1) {
-      return res.status(404).json({ error: 'Tarea no encontrada' });
-    }
-
-    const tareaEliminada = tareas.splice(index, 1);
-    res.json({ mensaje: 'Tarea eliminada', tarea: tareaEliminada[0] });
+    const tarea = tareas.remove(parseInt(req.params.id));
+    if (!tarea) return res.status(404).json({ error: 'Tarea no encontrada' });
+    res.json({ mensaje: 'Tarea eliminada', tarea });
   });
 
   return app;

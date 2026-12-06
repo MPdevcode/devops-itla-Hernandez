@@ -101,6 +101,8 @@ docker compose up -d --build
 | [Manual de operaciones](docs/OPERACIONES.md) | Operación diaria, qué hacer con cada alerta, rollback |
 | [Lecciones aprendidas](docs/LECCIONES.md) | Problemas reales del proyecto y qué aprendimos |
 | [Guion de presentación](docs/PRESENTACION.md) | Reparto de la exposición, demo y preguntas probables |
+| [Informe final (PDF)](docs/entrega/Informe_Final_Pipeline_DevOps.pdf) | Documento de entrega del proyecto |
+| [Presentación (PPTX)](docs/entrega/Presentacion_Pipeline_DevOps.pptx) | Diapositivas de la exposición |
 
 ## Evidencias
 
